@@ -1,33 +1,51 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Рисовалка шаг 1</title>
+<title>Рисовалка шаг 2</title>
 <style>
 body{margin:0;background:#111;color:#fff;font-family:Arial}
-#bar{display:flex;gap:8px;align-items:center;padding:10px;flex-wrap:wrap}
+#bar{display:flex;gap:8px;align-items:center;padding:10px;flex-wrap:wrap;font-size:15px}
 button{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:10px;padding:10px 14px;font-size:16px}
-input[type=color]{width:48px;height:40px;border:0;background:none}
-input[type=range]{flex:1;min-width:110px}
-canvas{display:block;width:100%;height:calc(100vh - 150px);background:#f4f1ea;touch-action:none}
+input[type=color]{width:46px;height:40px;border:0;background:none}
+input[type=range]{flex:1;min-width:100px}
+canvas{display:block;width:100%;aspect-ratio:4/3;background:#f4f1ea;touch-action:none}
 #hint{padding:8px 12px;color:#ffd21f;font-size:16px}
 </style></head><body>
 <div id="bar">
-<input type="color" id="col" value="#111111">
-<input type="range" id="size" min="4" max="120" value="50">
+<span>Буквы</span><input type="color" id="fill" value="#111111">
+<span>Обводка</span><input type="color" id="outCol" value="#ff4fc3">
+<input type="range" id="out" min="0" max="60" value="18">
+</div>
+<div id="bar">
+<span>Кисть</span><input type="range" id="size" min="4" max="140" value="60">
 <button id="clear">Очистить</button>
 <button id="save">PNG</button>
 </div>
 <canvas id="c" width="1200" height="900"></canvas>
-<div id="hint">Шаг 1: рисуй буквы пальцем</div>
+<div id="hint">Шаг 2: рисуй буквы, обводка строится сама</div>
 <script>
 var c=document.getElementById('c'),x=c.getContext('2d'),down=false,last=null;
-x.fillStyle='#f4f1ea';x.fillRect(0,0,1200,900);
-function pos(e){var r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*1200/r.width,y:(e.clientY-r.top)*900/r.height}}
-function dot(p){x.fillStyle=document.getElementById('col').value;x.beginPath();x.arc(p.x,p.y,document.getElementById('size').value/2,0,7);x.fill()}
-c.addEventListener('pointerdown',function(e){down=true;last=pos(e);dot(last)});
+var mask=document.createElement('canvas');mask.width=1200;mask.height=900;
+var mx=mask.getContext('2d');
+var tint=document.createElement('canvas');tint.width=1200;tint.height=900;
+var tx=tint.getContext('2d');
+function el(id){return document.getElementById(id)}
+function colored(color){tx.clearRect(0,0,1200,900);tx.globalCompositeOperation='source-over';
+tx.fillStyle=color;tx.fillRect(0,0,1200,900);
+tx.globalCompositeOperation='destination-in';tx.drawImage(mask,0,0);return tint}
+function draw(){x.fillStyle='#f4f1ea';x.fillRect(0,0,1200,900);
+var r=+el('out').value,a;
+if(r>0){for(a=0;a<6.29;a+=0.13)x.drawImage(colored(el('outCol').value),Math.cos(a)*r,Math.sin(a)*r);
+x.drawImage(colored(el('outCol').value),0,0)}
+x.drawImage(colored(el('fill').value),0,0)}
+function pos(e){var b=c.getBoundingClientRect();return{x:(e.clientX-b.left)*1200/b.width,y:(e.clientY-b.top)*900/b.height}}
+function dot(p){mx.fillStyle='#000';mx.beginPath();mx.arc(p.x,p.y,el('size').value/2,0,7);mx.fill()}
+c.addEventListener('pointerdown',function(e){down=true;last=pos(e);dot(last);draw()});
 c.addEventListener('pointermove',function(e){if(!down)return;var p=pos(e),d=Math.hypot(p.x-last.x,p.y-last.y),n=Math.max(1,Math.floor(d/4)),i;
-for(i=0;i<=n;i++)dot({x:last.x+(p.x-last.x)*i/n,y:last.y+(p.y-last.y)*i/n});last=p});
+for(i=0;i<=n;i++)dot({x:last.x+(p.x-last.x)*i/n,y:last.y+(p.y-last.y)*i/n});last=p;draw()});
 c.addEventListener('pointerup',function(){down=false});
-document.getElementById('clear').onclick=function(){x.fillStyle='#f4f1ea';x.fillRect(0,0,1200,900)};
-document.getElementById('save').onclick=function(){var a=document.createElement('a');a.download='risunok.png';a.href=c.toDataURL('image/png');a.click()};
+el('clear').onclick=function(){mx.clearRect(0,0,1200,900);draw()};
+el('save').onclick=function(){var a=document.createElement('a');a.download='risunok.png';a.href=c.toDataURL('image/png');a.click()};
+['fill','outCol','out'].forEach(function(id){el(id).addEventListener('input',draw)});
+draw();
 </script></body></html>
