@@ -109,7 +109,7 @@ c.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();d
 c.addEventListener('touchend',()=>pinch=null);
 // интерфейс
 const tabs=['Шрифт','Заливка','Обводка','Объём','Свет','Тень','Кисти','Холст','Сохранить'];
-const top=document.getElementById('top'),panel=document.getElementById('panel');
+const topBar=document.getElementById('top'),panel=document.getElementById('panel');
 function btns(list,key){return `<div class="btns">${list.map(v=>`<button data-k="${key}" data-v="${v}" class="${S[key]===v?'on':''}">${v}</button>`).join('')}</div>`}
 function rng(label,key,min,max,unit=''){return `<div class="row"><label>${label}</label><input type="range" data-k="${key}" min="${min}" max="${max}" value="${S[key]}"><b>${S[key]}${unit}</b></div>`}
 function col(label,key){return `<div class="row"><label>${label}</label><input type="color" data-k="${key}" value="${S[key]}"></div>`}
