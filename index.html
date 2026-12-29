@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Рисовалка шаг 2</title>
+<meta name="color-scheme" content="light">
+<title>Рисовалка шаг 2.1</title>
 <style>
 body{margin:0;background:#111;color:#fff;font-family:Arial}
 #bar{display:flex;gap:8px;align-items:center;padding:10px;flex-wrap:wrap;font-size:15px}
@@ -18,34 +19,36 @@ canvas{display:block;width:100%;aspect-ratio:4/3;background:#f4f1ea;touch-action
 </div>
 <div id="bar">
 <span>Кисть</span><input type="range" id="size" min="4" max="140" value="60">
+<span>Фон</span><input type="color" id="bg" value="#f4f1ea">
 <button id="clear">Очистить</button>
 <button id="save">PNG</button>
 </div>
 <canvas id="c" width="1200" height="900"></canvas>
-<div id="hint">Шаг 2: рисуй буквы, обводка строится сама</div>
+<div id="hint">Шаг 2.1: обводка без тормозов</div>
 <script>
-var c=document.getElementById('c'),x=c.getContext('2d'),down=false,last=null;
+var c=document.getElementById('c'),x=c.getContext('2d'),down=false,last=null,queued=false;
 var mask=document.createElement('canvas');mask.width=1200;mask.height=900;
 var mx=mask.getContext('2d');
-var tint=document.createElement('canvas');tint.width=1200;tint.height=900;
-var tx=tint.getContext('2d');
 function el(id){return document.getElementById(id)}
-function colored(color){tx.clearRect(0,0,1200,900);tx.globalCompositeOperation='source-over';
-tx.fillStyle=color;tx.fillRect(0,0,1200,900);
-tx.globalCompositeOperation='destination-in';tx.drawImage(mask,0,0);return tint}
-function draw(){x.fillStyle='#f4f1ea';x.fillRect(0,0,1200,900);
-var r=+el('out').value,a;
-if(r>0){for(a=0;a<6.29;a+=0.13)x.drawImage(colored(el('outCol').value),Math.cos(a)*r,Math.sin(a)*r);
-x.drawImage(colored(el('outCol').value),0,0)}
-x.drawImage(colored(el('fill').value),0,0)}
+function tinted(color){var t=document.createElement('canvas');t.width=1200;t.height=900;
+var g=t.getContext('2d');g.fillStyle=color;g.fillRect(0,0,1200,900);
+g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);return t}
+function draw(){queued=false;
+x.fillStyle=el('bg').value;x.fillRect(0,0,1200,900);
+var r=+el('out').value,a,img;
+if(r>0){img=tinted(el('outCol').value);
+for(a=0;a<6.29;a+=0.26)x.drawImage(img,Math.cos(a)*r,Math.sin(a)*r);
+x.drawImage(img,0,0)}
+x.drawImage(tinted(el('fill').value),0,0)}
+function askDraw(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 function pos(e){var b=c.getBoundingClientRect();return{x:(e.clientX-b.left)*1200/b.width,y:(e.clientY-b.top)*900/b.height}}
 function dot(p){mx.fillStyle='#000';mx.beginPath();mx.arc(p.x,p.y,el('size').value/2,0,7);mx.fill()}
-c.addEventListener('pointerdown',function(e){down=true;last=pos(e);dot(last);draw()});
-c.addEventListener('pointermove',function(e){if(!down)return;var p=pos(e),d=Math.hypot(p.x-last.x,p.y-last.y),n=Math.max(1,Math.floor(d/4)),i;
-for(i=0;i<=n;i++)dot({x:last.x+(p.x-last.x)*i/n,y:last.y+(p.y-last.y)*i/n});last=p;draw()});
+c.addEventListener('pointerdown',function(e){down=true;last=pos(e);dot(last);askDraw()});
+c.addEventListener('pointermove',function(e){if(!down)return;var p=pos(e),d=Math.hypot(p.x-last.x,p.y-last.y),n=Math.max(1,Math.floor(d/5)),i;
+for(i=0;i<=n;i++)dot({x:last.x+(p.x-last.x)*i/n,y:last.y+(p.y-last.y)*i/n});last=p;askDraw()});
 c.addEventListener('pointerup',function(){down=false});
 el('clear').onclick=function(){mx.clearRect(0,0,1200,900);draw()};
 el('save').onclick=function(){var a=document.createElement('a');a.download='risunok.png';a.href=c.toDataURL('image/png');a.click()};
-['fill','outCol','out'].forEach(function(id){el(id).addEventListener('input',draw)});
+['fill','outCol','out','bg'].forEach(function(id){el(id).addEventListener('input',askDraw)});
 draw();
 </script></body></html>
