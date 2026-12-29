@@ -1,149 +1,25 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Рисовалка RAW27</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Проверка</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#111;color:#eee;font-family:-apple-system,Arial,sans-serif;overflow:hidden}
-#top{display:flex;gap:6px;padding:8px;overflow-x:auto;background:#1b1b1b}
-#top button{flex:0 0 auto}
-button{background:#2a2a2a;color:#eee;border:1px solid #444;border-radius:10px;padding:9px 12px;font-size:15px}
-button.on{background:#ffd21f;color:#111;border-color:#ffd21f;font-weight:700}
-#wrap{position:relative;height:calc(100dvh - 210px);background:#888;touch-action:none;overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#panel{height:158px;overflow-y:auto;background:#1b1b1b;padding:10px 12px 20px}
-.row{display:flex;align-items:center;gap:10px;margin:8px 0}
-.row label{flex:0 0 118px;font-size:14px}
-.row input[type=range]{flex:1}
-.row b{flex:0 0 52px;text-align:right;font-size:14px}
-input[type=color]{width:52px;height:34px;border:0;background:none}
-.btns{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
-h3{margin:4px 0 6px;font-size:16px;color:#ffd21f}
+body{margin:0;background:#111;color:#fff;font-family:Arial;text-align:center}
+h1{color:#ffd21f;font-size:42px;margin:24px 0 8px}
+p{font-size:18px}
+button{background:#ffd21f;border:0;border-radius:14px;padding:16px 26px;font-size:20px;font-weight:bold}
+canvas{display:block;width:92%;height:420px;margin:18px auto;background:#fff;border-radius:16px;touch-action:none}
 </style></head><body>
-<div id="top"></div>
-<div id="wrap"><canvas id="c"></canvas></div>
-<div id="panel"></div>
+<h1>САЙТ РАБОТАЕТ</h1>
+<p>Нажми кнопку и порисуй пальцем по белому полю</p>
+<button id="b">Нажми меня</button>
+<canvas id="c" width="800" height="800"></canvas>
 <script>
-const c=document.getElementById('c'),x=c.getContext('2d'),wrap=document.getElementById('wrap');
-const mask=document.createElement('canvas'),mx=mask.getContext('2d');
-const tint=document.createElement('canvas'),tx=tint.getContext('2d');
-let W=1200,H=900,scale=1,ox=0,oy=0,tab='Шрифт',drawing=false,last=null,pinch=null;
-const S={brush:'Кисть',size:70,angle:35,fill:'#111111',fill2:'#ff2d55',grad:0,gradAng:90,
-out:18,outCol:'#ff4fc3',out2:0,out2Col:'#ffffff',vol:'Косой',volLen:110,skew:55,volDir:35,volCol:'#e02020',
-sun:320,sunPow:80,hl:'По ребру',hlPow:80,hlW:40,hlCol:'#ffffff',rim:0,
-shadow:'Косая',shLen:130,shSkew:70,shDir:0,shCol:'#222222',guides:1,bg:'#f4f1ea',zoom:1};
-function resize(){const r=wrap.getBoundingClientRect();c.width=r.width*devicePixelRatio;c.height=r.height*devicePixelRatio;
-mask.width=W;mask.height=H;tint.width=W;tint.height=H;fit();draw()}
-function fit(){scale=Math.min(c.width/W,c.height/H)*S.zoom;ox=(c.width-W*scale)/2;oy=(c.height-H*scale)/2}
-function pt(e){const r=c.getBoundingClientRect();return{x:((e.clientX-r.left)*devicePixelRatio-ox)/scale,y:((e.clientY-r.top)*devicePixelRatio-oy)/scale}}
-function stamp(p){
- mx.save();mx.fillStyle='#000';mx.strokeStyle='#000';
- if(S.brush==='Плоское перо'){mx.translate(p.x,p.y);mx.rotate(S.angle*Math.PI/180);mx.fillRect(-S.size/2,-S.size/7,S.size,S.size/3.5)}
- else if(S.brush==='Аэрограф'){const g=mx.createRadialGradient(p.x,p.y,0,p.x,p.y,S.size/2);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');mx.fillStyle=g;mx.beginPath();mx.arc(p.x,p.y,S.size/2,0,7);mx.fill()}
- else if(S.brush==='Chisel'){mx.globalAlpha=.55;mx.translate(p.x,p.y);mx.rotate(S.angle*Math.PI/180);mx.fillRect(-S.size/2,-S.size/9,S.size,S.size/4.5)}
- else if(S.brush==='Шершавый'){for(let i=0;i<70;i++){const a=Math.random()*7,d=Math.random()*S.size/2;mx.beginPath();mx.arc(p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,2+Math.random()*5,0,7);mx.fill()}}
- else if(S.brush==='Ластик'){mx.globalCompositeOperation='destination-out';mx.beginPath();mx.arc(p.x,p.y,S.size/2,0,7);mx.fill()}
- else{mx.beginPath();mx.arc(p.x,p.y,S.size/2,0,7);mx.fill()}
- mx.restore()}
-function line(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,d/4);for(let i=0;i<=n;i++)stamp({x:a.x+(b.x-a.x)*i/n,y:a.y+(b.y-a.y)*i/n})}
-function colored(color,grad){
- tx.clearRect(0,0,W,H);tx.globalCompositeOperation='source-over';
- if(grad){const a=S.gradAng*Math.PI/180,g=tx.createLinearGradient(W/2-Math.cos(a)*H/2,H/2-Math.sin(a)*H/2,W/2+Math.cos(a)*H/2,H/2+Math.sin(a)*H/2);g.addColorStop(0,S.fill);g.addColorStop(1,S.fill2);tx.fillStyle=g}
- else tx.fillStyle=color;
- tx.fillRect(0,0,W,H);tx.globalCompositeOperation='destination-in';tx.drawImage(mask,0,0);return tint}
-function drawMask(ctx,color,dx,dy,skewX,grad){
- ctx.save();ctx.translate(dx,dy);if(skewX)ctx.transform(1,0,skewX,1,0,0);
- ctx.drawImage(colored(color,grad),0,0);ctx.restore()}
-function outline(ctx,r,color,dx,dy,skewX){
- if(r<=0)return;for(let a=0;a<Math.PI*2;a+=Math.PI/24)drawMask(ctx,color,dx+Math.cos(a)*r,dy+Math.sin(a)*r,skewX,0);
- drawMask(ctx,color,dx,dy,skewX,0)}
-function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
- r=Math.min(255,Math.max(0,r*f));g=Math.min(255,Math.max(0,g*f));b=Math.min(255,Math.max(0,b*f));
- return `rgb(${r|0},${g|0},${b|0})`}
-function render(ctx,forSave){
- ctx.save();ctx.fillStyle=S.bg;ctx.fillRect(0,0,W,H);
- const vd=S.volDir*Math.PI/180,vx=Math.cos(vd)*S.volLen,vy=Math.sin(vd)*S.volLen,sk=S.skew/160;
- // тень
- if(S.shadow!=='Нет'){const sd=S.shDir*Math.PI/180,sx=Math.cos(sd)*S.shLen,sy=Math.sin(sd)*S.shLen;
-  if(S.shadow==='Косая'){for(let i=0;i<=24;i++)drawMask(ctx,S.shCol,sx*i/24,sy*i/24,(S.shSkew/140)*i/24,0)}
-  else if(S.shadow==='Блочная'){for(let i=0;i<=30;i++)drawMask(ctx,S.shCol,sx*i/30,sy*i/30,0,0)}
-  else{ctx.save();ctx.globalAlpha=.45;ctx.filter='blur(10px)';drawMask(ctx,S.shCol,sx,sy,0,0);ctx.restore()}}
- // объём
- if(S.vol!=='Нет'){const steps=42;
-  for(let i=steps;i>=0;i--){const t=i/steps;
-   const light=1+Math.cos(S.sun*Math.PI/180-vd)*S.sunPow/160*(S.hl==='Матовый'?.25:1);
-   let col=shade(S.volCol,.45+.75*t*light);
-   if(S.hl==='Хром')col=shade(t>.55?'#dfefff':'#31506e',.7+.6*t);
-   if(S.hl==='Неон'&&i>steps-4)col=S.hlCol;
-   drawMask(ctx,col,vx*t,vy*t,S.vol==='Косой'?sk*t:0,0)}
-  // блик по ребру / полоса / пятно
-  ctx.save();ctx.globalAlpha=S.hlPow/130;ctx.globalCompositeOperation='lighter';
-  if(S.hl==='По ребру'||S.hl==='Неон')outline(ctx,3,S.hlCol,vx*.35,vy*.35,S.vol==='Косой'?sk*.35:0);
-  if(S.hl==='Полоса'){const a=S.sun*Math.PI/180;ctx.translate(W/2+Math.cos(a)*120,H/2+Math.sin(a)*120);ctx.rotate(a+Math.PI/2);
-   const g=ctx.createLinearGradient(-S.hlW*3,0,S.hlW*3,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,S.hlCol);g.addColorStop(1,'rgba(255,255,255,0)');
-   ctx.fillStyle=g;ctx.fillRect(-S.hlW*3,-H,S.hlW*6,H*2)}
-  if(S.hl==='Пятно'){const a=S.sun*Math.PI/180,g=ctx.createRadialGradient(W/2+Math.cos(a)*220,H/2+Math.sin(a)*160,0,W/2+Math.cos(a)*220,H/2+Math.sin(a)*160,320);
-   g.addColorStop(0,S.hlCol);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
-  ctx.restore();
-  if(S.rim)outline(ctx,2,'#9fdcff',vx,vy,S.vol==='Косой'?sk:0)}
- // обводки и заливка
- outline(ctx,S.out+S.out2,S.out2Col,0,0,0);
- outline(ctx,S.out,S.outCol,0,0,0);
- drawMask(ctx,S.fill,0,0,0,S.grad);
- if(S.guides&&!forSave){ctx.strokeStyle='rgba(0,140,255,.55)';ctx.lineWidth=2;ctx.setLineDash([10,8]);
-  [220,450,680].forEach(y=>{ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()});
-  for(let gx=-200;gx<W;gx+=180){ctx.beginPath();ctx.moveTo(gx,680);ctx.lineTo(gx+130,220);ctx.stroke()}ctx.setLineDash([])}
- ctx.restore()}
-function draw(){fit();x.setTransform(1,0,0,1,0,0);x.fillStyle='#777';x.fillRect(0,0,c.width,c.height);
- x.translate(ox,oy);x.scale(scale,scale);render(x,false);
- // солнце
- const a=S.sun*Math.PI/180,sx=W/2+Math.cos(a)*430,sy=H/2+Math.sin(a)*330;
- x.strokeStyle='rgba(255,210,31,.7)';x.setLineDash([8,8]);x.beginPath();x.ellipse(W/2,H/2,430,330,0,0,7);x.stroke();x.setLineDash([]);
- x.fillStyle='#ffd21f';x.beginPath();x.arc(sx,sy,24,0,7);x.fill();x.font='30px Arial';x.fillText('☀',sx-16,sy+11)}
-c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);drawing=true;last=pt(e);stamp(last);draw()});
-c.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);line(last,p);last=p;requestAnimationFrame(draw)});
-c.addEventListener('pointerup',()=>drawing=false);
-c.addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();drawing=false;
- const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
- if(pinch)S.zoom=Math.min(3,Math.max(.5,S.zoom*d/pinch));pinch=d;draw()}},{passive:false});
-c.addEventListener('touchend',()=>pinch=null);
-// интерфейс
-const tabs=['Шрифт','Заливка','Обводка','Объём','Свет','Тень','Кисти','Холст','Сохранить'];
-const topBar=document.getElementById('top'),panel=document.getElementById('panel');
-function btns(list,key){return `<div class="btns">${list.map(v=>`<button data-k="${key}" data-v="${v}" class="${S[key]===v?'on':''}">${v}</button>`).join('')}</div>`}
-function rng(label,key,min,max,unit=''){return `<div class="row"><label>${label}</label><input type="range" data-k="${key}" min="${min}" max="${max}" value="${S[key]}"><b>${S[key]}${unit}</b></div>`}
-function col(label,key){return `<div class="row"><label>${label}</label><input type="color" data-k="${key}" value="${S[key]}"></div>`}
-function show(){
- top.innerHTML=tabs.map(t=>`<button data-tab="${t}" class="${tab===t?'on':''}">${t}</button>`).join('');
- let h=`<h3>${tab}</h3>`;
- if(tab==='Шрифт')h+=`<p>Рисуй буквы толстой кистью прямо на холсте. Контур, объём и тень построятся сами.</p>`+btns(['Кисть','Плоское перо','Ластик'],'brush')+rng('Толщина','size',10,180)+rng('Угол пера','angle',0,180,'°');
- if(tab==='Заливка')h+=btns([0,1],'grad').replaceAll('>0<','>Цвет<').replaceAll('>1<','>Градиент<')+col('Цвет','fill')+col('Цвет 2','fill2')+rng('Направление','gradAng',0,360,'°');
- if(tab==='Обводка')h+=rng('Обводка','out',0,60)+col('Цвет','outCol')+rng('Вторая','out2',0,40)+col('Цвет 2','out2Col');
- if(tab==='Объём')h+=btns(['Нет','Косой','Прямой'],'vol')+rng('Направление','volDir',0,360,'°')+rng('Длина','volLen',0,300)+rng('Скос','skew',0,160)+col('Цвет объёма','volCol')+rng('☀ Солнце','sun',0,360,'°');
- if(tab==='Свет')h+=rng('☀ Солнце','sun',0,360,'°')+rng('Сила света','sunPow',0,160)+btns(['Обычный','По ребру','Полоса','Пятно','Хром','Матовый','Неон'],'hl')+rng('Сила блика','hlPow',0,160)+rng('Ширина блика','hlW',5,120)+col('Цвет блика','hlCol')+btns([0,1],'rim').replaceAll('>0<','>Без контрового<').replaceAll('>1<','>Контровой<');
- if(tab==='Тень')h+=btns(['Нет','Косая','Блочная','Мягкая'],'shadow')+rng('Направление','shDir',0,360,'°')+rng('Длина','shLen',0,320)+rng('Скос','shSkew',0,160)+col('Цвет тени','shCol');
- if(tab==='Кисти')h+=btns(['Кисть','Плоское перо','Аэрограф','Chisel','Шершавый','Ластик'],'brush')+rng('Толщина','size',5,200)+rng('Угол','angle',0,180,'°');
- if(tab==='Холст')h+=btns([0,1],'guides').replaceAll('>0<','>Без направляющих<').replaceAll('>1<','>Направляющие<')+col('Фон','bg')+`<div class="btns"><button id="clear">Очистить буквы</button><button id="zreset">Сброс вида</button></div>`;
- if(tab==='Сохранить')h+=`<div class="btns"><button id="save">Сохранить PNG</button><button id="coloring">Раскраска</button></div><p>На телефоне картинка откроется, сохрани её в Фото долгим нажатием.</p>`;
- panel.innerHTML=h;
- panel.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S[k]=isNaN(+b.dataset.v)||['brush','vol','hl','shadow'].includes(k)?b.dataset.v:+b.dataset.v;show();draw()});
- panel.querySelectorAll('input').forEach(i=>i.oninput=()=>{S[i.dataset.k]=i.type==='range'?+i.value:i.value;const b=i.parentElement.querySelector('b');if(b)b.textContent=i.value;requestAnimationFrame(draw)});
- const q=id=>document.getElementById(id);
- if(q('clear'))q('clear').onclick=()=>{mx.clearRect(0,0,W,H);draw()};
- if(q('zreset'))q('zreset').onclick=()=>{S.zoom=1;draw()};
- if(q('save'))q('save').onclick=()=>save(false);
- if(q('coloring'))q('coloring').onclick=()=>save(true);
-}
-top.onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;show()}};
-function save(coloring){
- const o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d');
- if(coloring){oc.fillStyle='#fff';oc.fillRect(0,0,W,H);outline(oc,S.out+S.out2,'#000',0,0,0);
-  oc.save();oc.setLineDash([4,7]);oc.strokeStyle='rgba(0,0,0,.35)';oc.lineWidth=2;
-  const vd=S.volDir*Math.PI/180;outline(oc,2,'rgba(0,0,0,.35)',Math.cos(vd)*S.volLen,Math.sin(vd)*S.volLen,S.skew/160);oc.restore()}
- else render(oc,true);
- const a=document.createElement('a');a.download='raw27.png';a.href=o.toDataURL('image/png');a.click()}
-addEventListener('resize',resize);
-// стартовая надпись-подсказка силуэтом
-mx.fillStyle='#000';mx.font='900 300px Arial Black,Arial';mx.textAlign='center';mx.fillText('RAW',W/2,H/2+40);
-show();resize();
+var b=document.getElementById('b'),n=0;
+b.onclick=function(){n++;b.textContent='Нажал раз: '+n;document.body.style.background=n%2?'#203060':'#111'};
+var c=document.getElementById('c'),x=c.getContext('2d'),down=false;
+x.lineWidth=18;x.lineCap='round';x.strokeStyle='#e02020';
+function pos(e){var r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*800/r.width,y:(e.clientY-r.top)*800/r.height}}
+c.addEventListener('pointerdown',function(e){down=true;var p=pos(e);x.beginPath();x.moveTo(p.x,p.y)});
+c.addEventListener('pointermove',function(e){if(!down)return;var p=pos(e);x.lineTo(p.x,p.y);x.stroke()});
+c.addEventListener('pointerup',function(){down=false});
 </script></body></html>
