@@ -1,29 +1,22 @@
-const CACHE = 'risovalka-v1';
-const FILES = ['./', './index.html'];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting())
-  );
+const CACHE = 'risovalka-v314';
+self.addEventListener('install', e => {
+  self.skipWaiting();
 });
-
-self.addEventListener('activate', (e) => {
+self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
-
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(e.request)
-      .then((res) => {
+      .then(res => {
         const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(e.request, copy));
+        caches.open(CACHE).then(c => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request).then((res) => res || caches.match('./index.html')))
+      .catch(() => caches.match(e.request))
   );
 });
