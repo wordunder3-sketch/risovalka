@@ -2690,3 +2690,49 @@ ${A.outerHTML}`,V="";try{let P=mA(512,512),T=P.getContext("2d");T.fillStyle="#1b
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
 
 </body></html>
+<script>
+(function(){
+  var inp=document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';
+  document.body.appendChild(inp);
+  function fixText(){
+    document.querySelectorAll('*').forEach(function(el){
+      if(el.children.length===0 && el.textContent.indexOf('недоступна')>-1)
+        el.textContent='Фото вставится на холст, белый фон уберётся';
+    });
+  }
+  setInterval(fixText,1000);
+  document.addEventListener('click',function(e){
+    var t=e.target,found=null;
+    while(t && t!==document.body){
+      if(t.textContent && t.textContent.indexOf('Загрузить своё фото')>-1 &&
+         t.textContent.length<120){found=t;break}
+      t=t.parentElement;
+    }
+    if(found){e.preventDefault();e.stopPropagation();inp.value='';inp.click()}
+  },true);
+  inp.addEventListener('change',function(){
+    var f=inp.files && inp.files[0]; if(!f)return;
+    var img=new Image();
+    img.onload=function(){
+      var cs=[].slice.call(document.querySelectorAll('canvas'));
+      cs.sort(function(a,b){return b.width*b.height-a.width*a.height});
+      var c=cs[0]; if(!c)return;
+      var off=document.createElement('canvas');
+      off.width=img.width; off.height=img.height;
+      var g=off.getContext('2d'); g.drawImage(img,0,0);
+      var d=g.getImageData(0,0,off.width,off.height),p=d.data;
+      for(var i=0;i<p.length;i+=4){
+        var m=Math.min(p[i],p[i+1],p[i+2]);
+        if(m>200) p[i+3]=Math.max(0,255-(m-200)*5);
+      }
+      g.putImageData(d,0,0);
+      var ctx=c.getContext('2d');
+      var s=Math.min(c.width*0.85/img.width,c.height*0.85/img.height);
+      ctx.drawImage(off,(c.width-img.width*s)/2,(c.height-img.height*s)/2,img.width*s,img.height*s);
+    };
+    img.src=URL.createObjectURL(f);
+  });
+})();
+</script>
